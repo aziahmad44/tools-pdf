@@ -1,0 +1,6 @@
+_backup-versi-lama
+tests
+**/__pycache__
+.venv
+.claude
+tessdata

@@ -1,0 +1,11 @@
+name: tools-pdf
+
+services:
+  tools-pdf:
+    build: .
+    image: tools-pdf
+    ports:
+      - "5000:5000"
+    environment:
+      - MAX_UPLOAD_MB=100
+    restart: unless-stopped

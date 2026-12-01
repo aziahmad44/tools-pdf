@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+_backup-versi-lama/
+tessdata/
+.claude/

@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if tool %}{{ tool.name }} | tools-pdf{% elif missing %}Halaman tidak ditemukan | tools-pdf{% else %}tools-pdf{% endif %}</title>
+  <meta name="description" content="{{ tool.summary if tool else 'Gabung, pisah, kompres, dan konversi PDF di server sendiri.' }}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff5414'/%3E%3Cpath d='M9 7h9l5 5v13H9z' fill='%23fff'/%3E%3Cpath d='M18 7v5h5z' fill='%23161618'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script>
+    // Bawaan terang. Gelap hanya bila pengguna memilihnya lewat tombol tema.
+    try {
+      if (localStorage.getItem("tema") === "gelap") document.documentElement.dataset.theme = "dark";
+    } catch (e) { /* penyimpanan diblokir */ }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Langsung ke isi</a>
+
+  <header class="topbar">
+    <div class="topbar-in">
+      <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>tools-pdf</a>
+      <nav class="quick" aria-label="Alat populer">
+        <a href="/gabung-pdf">Gabung</a>
+        <a href="/pisah-pdf">Pisah</a>
+        <a href="/kompres-pdf">Kompres</a>
+        <a href="/pdf-ke-word">PDF ke Word</a>
+      </nav>
+      <button type="button" class="all-tools" id="menuOpen" aria-controls="menu" aria-expanded="false">
+        Semua alat
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <button type="button" class="search-trigger" data-search>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 5 5"/></svg>
+        <span>Cari alat</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <button type="button" class="icon-btn theme" id="theme">
+        <svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500 19 19M19 5l-1.500 1.500M6.500 17.500 5 19"/></svg>
+        <svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z"/></svg>
+      </button>
+    </div>
+    <div class="menu" id="menu" hidden>
+      <nav id="nav" aria-label="Semua alat"></nav>
+    </div>
+  </header>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <main id="main" tabindex="-1">
+    <section class="missing" id="missing"{% if not missing %} hidden{% endif %}>
+      <h1>Halaman tidak ditemukan</h1>
+      <p>Alamat ini tidak ada. Pilih alat dari beranda.</p>
+      <a class="btn btn-primary btn-big" href="/">Ke beranda</a>
+    </section>
+
+    <section id="home"{% if tool or missing %} hidden{% endif %}>
+      <header class="hero">
+        <h1>Semua urusan PDF, selesai di sini.</h1>
+        <p>Gabung, pisah, kecilkan, dan ubah dokumen. File tidak dikirim ke layanan luar.</p>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary btn-big" id="homeDrop">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></svg>
+            Pilih file
+          </button>
+          <span>atau tarik file ke mana saja di halaman ini</span>
+        </div>
+        <div class="recent" id="recent" hidden></div>
+        <input id="homeInput" type="file" multiple hidden>
+      </header>
+
+      <div class="picked" id="picked" hidden>
+        <p id="pickedText" role="status"></p>
+        <button type="button" class="btn" id="pickedClear">Batalkan</button>
+      </div>
+
+      <section class="featured" id="shortcuts" aria-label="Sering dipakai">
+        <a class="feature wide" href="/gabung-pdf">
+          <span class="art art-merge" aria-hidden="true"><i></i><i></i><i></i><b></b><i class="stack"></i></span>
+          <span class="feature-text"><strong>Gabung PDF</strong><span>Beberapa file jadi satu, urutannya kamu yang atur.</span></span>
+        </a>
+        <a class="feature" href="/kompres-pdf">
+          <span class="art art-compress" aria-hidden="true"><i></i><b></b><i></i></span>
+          <span class="feature-text"><strong>Kompres PDF</strong><span>Kecilkan ukuran supaya gampang dikirim.</span></span>
+        </a>
+        <a class="feature" href="/pdf-ke-word">
+          <span class="art art-convert" aria-hidden="true"><i data-kind="PDF"></i><b></b><i data-kind="DOCX"></i></span>
+          <span class="feature-text"><strong>PDF ke Word</strong><span>Tampilan tetap sama, teksnya bisa diedit.</span></span>
+        </a>
+        <a class="feature wide" href="/susun-halaman">
+          <span class="art art-arrange" aria-hidden="true"><i data-kind="1"></i><i data-kind="3"></i><i data-kind="2"></i><i data-kind="4"></i></span>
+          <span class="feature-text"><strong>Susun Halaman</strong><span>Geser, putar, atau buang halaman lewat pratinjau.</span></span>
+        </a>
+      </section>
+
+      <section class="catalog">
+        <div class="block-head">
+          <h2>Semua alat</h2>
+          <div class="filters" id="filters" role="group" aria-label="Kategori alat"></div>
+        </div>
+        <div id="toolGroups"></div>
+        <p class="empty" id="noMatch" hidden></p>
+      </section>
+    </section>
+
+    <section id="workspace" hidden>
+      <header class="tool-head">
+        <span class="tile tile-big" id="toolIcon"></span>
+        <div class="tool-title">
+          <h1 id="toolName"></h1>
+          <p id="toolSummary"></p>
+        </div>
+        <ol class="steps" id="steps" aria-label="Langkah">
+          <li>Pilih file</li>
+          <li>Atur</li>
+          <li>Unduh</li>
+        </ol>
+      </header>
+
+      <div class="bench">
+        <div class="stage">
+          <div class="drop" id="drop">
+            <span class="drop-art" aria-hidden="true"><i></i><i></i></span>
+            <button type="button" class="btn btn-primary btn-big" id="choose">Pilih file</button>
+            <p id="dropHint"></p>
+          </div>
+
+          <div id="fileArea" hidden>
+            <div class="file-bar">
+              <p id="fileSummary" role="status"></p>
+              <div class="row">
+                <button type="button" class="btn" id="addMore">Tambah file</button>
+                <button type="button" class="btn" id="clearFiles">Hapus semua</button>
+              </div>
+            </div>
+            <ol class="files" id="fileList"></ol>
+            <p class="pages-status" id="pagesStatus" role="status" hidden></p>
+            <ol class="pages" id="pageGrid"></ol>
+          </div>
+
+          <div class="done" id="done" hidden tabindex="-1"></div>
+          <input id="fileInput" type="file" hidden>
+        </div>
+
+        <aside class="panel" id="panel">
+          <h2>Pengaturan</h2>
+          <form id="options" novalidate></form>
+          <div class="panel-foot">
+            <p class="error" id="error" role="alert" hidden></p>
+            <div class="progress" id="progress" hidden>
+              <div class="progress-track"><div id="progressFill"></div></div>
+              <p id="progressText" role="status"></p>
+            </div>
+            <button type="button" class="btn btn-primary btn-big btn-block" id="run" disabled></button>
+            <p class="run-hint" id="runHint"></p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>File diproses di server tempat aplikasi ini dijalankan dan langsung dihapus setelah selesai.</p>
+    <p>Dibuat oleh AF</p>
+  </footer>
+
+  <div class="overlay" aria-hidden="true"><p>Lepas file di sini</p></div>
+
+  <dialog class="palette" id="palette" aria-label="Cari alat">
+    <div class="palette-input">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500"/><path d="m16 16 5 5"/></svg>
+      <input id="search" type="text" placeholder="Cari alat, misalnya gabung atau word" autocomplete="off"
+             role="combobox" aria-expanded="true" aria-controls="results" aria-label="Cari alat">
+      <kbd>Esc</kbd>
+    </div>
+    <ul id="results" role="listbox"></ul>
+  </dialog>
+
+  <script id="catalog" type="application/json">{{ catalog | tojson }}</script>
+  <script src="{{ url_for('static', filename='js/icons.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
